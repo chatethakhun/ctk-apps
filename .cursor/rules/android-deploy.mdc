@@ -1,0 +1,18 @@
+---
+description: When user says deploy Android, run commit → bump version → push → tag → push tag
+alwaysApply: true
+---
+
+# Android deploy pattern
+
+When the user says **deploy android** (or Thai equivalents like "deploy android", "deploy Android"), follow `.cursor/skills/deploy/SKILL.md` in this repo end-to-end:
+
+1. Bump `versionName` / `versionCode` in `app/build.gradle.kts`
+2. Commit (including the bump)
+3. Push the branch to `origin`
+4. Create annotated tag `android-vX.Y.Z`
+5. Push that tag so `.github/workflows/android-release.yml` runs
+
+Do not force-push. Do not skip hooks. Do not amend unless the normal amend rules apply.
+
+API and web deploys belong in https://github.com/chatethakhun/st-achievement — not this repo.
