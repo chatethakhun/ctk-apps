@@ -203,6 +203,14 @@ class TrackerRepository(
         ebookOffline.delete(id)
     }
 
+    /** Drop saved copies (and cached PDFs) of books that no longer exist on the server. */
+    fun pruneOfflineExcept(serverIds: Set<Int>, cacheDir: java.io.File) {
+        for (id in savedEbookIds() - serverIds) {
+            removeEbookOffline(id)
+            clearEbookPdfCache(cacheDir, id)
+        }
+    }
+
     fun writeOfflineProgress(id: Int, currentPage: Int, pageCount: Int): OfflineEbookMeta? =
         ebookOffline.writeProgress(id, currentPage, pageCount)
 

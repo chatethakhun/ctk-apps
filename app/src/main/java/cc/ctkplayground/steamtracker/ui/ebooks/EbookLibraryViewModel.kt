@@ -73,7 +73,12 @@ class EbookLibraryViewModel(
             }
             try {
                 val remoteEbooks = repository.listEbooks(filter.toQuery())
-                val savedNow = repository.savedEbookIds()
+                // Pruning needs the whole library; a folder view would otherwise look like deleted books.
+                val allRemote = if (filter.toQuery() == null) remoteEbooks else repository.listEbooks(null)
+                val savedNow = withContext(Dispatchers.IO) {
+                    repository.pruneOfflineExcept(allRemote.map { it.id }.toSet(), getApplication<Application>().cacheDir)
+                    repository.savedEbookIds()
+                }
                 withContext(Dispatchers.IO) {
                     remoteEbooks
                         .filter { it.id in savedNow }
