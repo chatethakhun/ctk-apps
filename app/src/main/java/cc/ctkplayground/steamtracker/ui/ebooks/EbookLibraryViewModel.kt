@@ -72,7 +72,14 @@ class EbookLibraryViewModel(
                 )
             }
             try {
-                val ebooks = repository.listEbooks(filter.toQuery()).map { it.withLocalProgress() }
+                val remoteEbooks = repository.listEbooks(filter.toQuery())
+                val savedNow = repository.savedEbookIds()
+                withContext(Dispatchers.IO) {
+                    remoteEbooks
+                        .filter { it.id in savedNow }
+                        .forEach { runCatching { repository.syncOfflineProgress(it) } }
+                }
+                val ebooks = remoteEbooks.map { it.withLocalProgress() }
                 val folderData = repository.listEbookFolders()
                 _state.update {
                     it.copy(

@@ -206,6 +206,29 @@ class TrackerRepository(
     fun writeOfflineProgress(id: Int, currentPage: Int, pageCount: Int): OfflineEbookMeta? =
         ebookOffline.writeProgress(id, currentPage, pageCount)
 
+    /**
+     * Reconcile the reading position of a saved book with the server copy `remote`.
+     * The newer timestamp wins: if the device is newer, the server is updated (when it differs);
+     * otherwise the device adopts the server's position. Does nothing for books that are not saved.
+     * Throws only when the server call fails, so callers can decide to keep the local state.
+     */
+    suspend fun syncOfflineProgress(remote: Ebook) {
+        val local = ebookOffline.read(remote.id) ?: return
+        val localAt = parseInstant(local.progressUpdatedAt)
+        val remoteAt = parseInstant(remote.lastReadAt)
+        val deviceWins = localAt != null && (remoteAt == null || localAt.isAfter(remoteAt))
+        if (deviceWins) {
+            if (local.currentPage != remote.currentPage) {
+                updateEbookProgress(remote.id, local.currentPage, local.pageCount.takeIf { it > 0 })
+            }
+        } else if (remoteAt != null) {
+            ebookOffline.adoptServerProgress(remote, remote.lastReadAt!!)
+        }
+    }
+
+    private fun parseInstant(value: String?): java.time.Instant? =
+        value?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+
     fun refreshOfflineDetails(ebook: Ebook) {
         ebookOffline.refreshDetails(ebook)
     }
@@ -235,6 +258,7 @@ class TrackerRepository(
                     currentPage = ebook.currentPage.coerceAtLeast(1),
                     percentComplete = ebook.percentComplete,
                     folderId = ebook.folderId,
+                    progressUpdatedAt = ebook.lastReadAt,
                     images = images.map {
                         OfflineImageMeta(
                             id = it.id,
@@ -270,6 +294,7 @@ class TrackerRepository(
                     currentPage = ebook.currentPage.coerceAtLeast(1),
                     percentComplete = ebook.percentComplete,
                     folderId = ebook.folderId,
+                    progressUpdatedAt = ebook.lastReadAt,
                 ),
             )
         }

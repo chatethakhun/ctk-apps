@@ -26,6 +26,8 @@ data class OfflineEbookMeta(
     val percentComplete: Double = 0.0,
     val folderId: Int? = null,
     val images: List<OfflineImageMeta> = emptyList(),
+    /** When [currentPage] was last set (ISO-8601 instant), used to pick the newer of device vs server. */
+    val progressUpdatedAt: String? = null,
 ) {
     fun toEbook(): Ebook = Ebook(
         id = id,
@@ -149,9 +151,29 @@ class EbookOfflineStore(context: Context) {
         val count = if (pageCount > 0) pageCount else meta.pageCount
         val page = if (count > 0) currentPage.coerceIn(1, count) else currentPage.coerceAtLeast(1)
         val percent = if (count <= 0) 0.0 else (page.toDouble() / count * 100.0).coerceIn(0.0, 100.0)
-        val next = meta.copy(currentPage = page, pageCount = count, percentComplete = percent)
+        val next = meta.copy(
+            currentPage = page,
+            pageCount = count,
+            percentComplete = percent,
+            progressUpdatedAt = java.time.Instant.now().toString(),
+        )
         writeMeta(next)
         next
+    }
+
+    /** Replace the local reading position with the server's, which is newer than the device's. */
+    fun adoptServerProgress(remote: Ebook, remoteAt: String) = synchronized(this) {
+        val meta = read(remote.id) ?: return
+        val count = if (remote.pageCount > 0) remote.pageCount else meta.pageCount
+        val page = if (count > 0) remote.currentPage.coerceIn(1, count) else remote.currentPage.coerceAtLeast(1)
+        writeMeta(
+            meta.copy(
+                currentPage = page,
+                pageCount = count,
+                percentComplete = if (count <= 0) 0.0 else (page.toDouble() / count * 100.0).coerceIn(0.0, 100.0),
+                progressUpdatedAt = remoteAt,
+            ),
+        )
     }
 
     /** Refresh title and folder from the server without moving the local reading position. */

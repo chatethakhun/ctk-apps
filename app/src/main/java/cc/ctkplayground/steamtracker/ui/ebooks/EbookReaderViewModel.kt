@@ -78,7 +78,12 @@ class EbookReaderViewModel(
             _state.update { it.copy(loading = true, error = null, loadPercent = 0) }
             val offline = withContext(Dispatchers.IO) { repository.readOfflineEbook(ebookId) }
             if (offline != null) {
-                openOffline(offline)
+                // Pick up the newer reading position from the server when reachable; otherwise open the device copy.
+                withContext(Dispatchers.IO) {
+                    runCatching { repository.syncOfflineProgress(repository.getEbook(ebookId)) }
+                }
+                val current = withContext(Dispatchers.IO) { repository.readOfflineEbook(ebookId) } ?: offline
+                openOffline(current)
                 return@launch
             }
             try {
