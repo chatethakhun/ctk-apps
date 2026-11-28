@@ -29,6 +29,7 @@
     <string name="theme_dark">มืด</string>
     <string name="theme_light">สว่าง</string>
     <string name="settings_prefs_saved">อัปเดตการตั้งค่าแล้ว</string>
+    <string name="nav_keep_screen_on">ค้างจอ</string>
     <string name="settings_version">เวอร์ชัน %1$s</string>
     <string name="settings_version_code">บิลด์ %1$d</string>
     <string name="locale_english">English</string>

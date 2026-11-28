@@ -29,6 +29,7 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="settings_prefs_saved">Settings updated.</string>
+    <string name="nav_keep_screen_on">Awake</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_version_code">Build %1$d</string>
     <string name="locale_english">English</string>

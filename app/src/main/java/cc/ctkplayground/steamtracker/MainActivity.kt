@@ -1,7 +1,9 @@
 package cc.ctkplayground.steamtracker
 
+import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -53,6 +56,7 @@ import cc.ctkplayground.steamtracker.ui.settings.SettingsViewModel
 import cc.ctkplayground.steamtracker.ui.theme.SteamTrackerTheme
 import coil.ImageLoader
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private val keepSplash = AtomicBoolean(true)
@@ -103,6 +107,21 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             .build()
     }
     val networkMonitor = remember { NetworkMonitor(app) }
+    val scope = rememberCoroutineScope()
+    val keepScreenOnStore = app.container.keepScreenOnStore
+    val keepScreenOn by keepScreenOnStore.enabledFlow.collectAsStateWithLifecycle(initialValue = false)
+    val toggleKeepScreenOn: () -> Unit = {
+        scope.launch { keepScreenOnStore.setEnabled(!keepScreenOn) }
+    }
+
+    LaunchedEffect(keepScreenOn) {
+        val window = (context as Activity).window
+        if (keepScreenOn) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
 
     LaunchedEffect(authState.bootstrapped) {
         if (authState.bootstrapped) onReady()
@@ -214,6 +233,8 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
         CtkBottomBar(
             currentRoute = route,
             onSelect = ::navigateMainTab,
+            keepScreenOn = keepScreenOn,
+            onToggleKeepScreenOn = toggleKeepScreenOn,
         )
     }
 
@@ -354,6 +375,8 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 onGoToPage = readerViewModel::goToPage,
                 imageUrl = readerViewModel::imageUrl,
                 imageLoader = imageLoader,
+                keepScreenOn = keepScreenOn,
+                onToggleKeepScreenOn = toggleKeepScreenOn,
             )
         }
         composable(Routes.Kits) {
@@ -416,6 +439,8 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 onRequestDeleteSection = kitViewModel::requestDeleteSection,
                 onCancelDeleteSection = kitViewModel::cancelDeleteSection,
                 onConfirmDeleteSection = kitViewModel::confirmDeleteSection,
+                keepScreenOn = keepScreenOn,
+                onToggleKeepScreenOn = toggleKeepScreenOn,
             )
         }
     }

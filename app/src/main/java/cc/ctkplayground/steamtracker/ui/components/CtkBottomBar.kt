@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Icon
@@ -47,11 +48,13 @@ enum class MainTab(val route: String) {
     Settings(Routes.Settings),
 }
 
-/** Equal-width bottom bar: Games | Ebooks | Kits | Settings. */
+/** Equal-width bottom bar: Games | Ebooks | Kits | Keep-awake | Settings. */
 @Composable
 fun CtkBottomBar(
     currentRoute: String?,
     onSelect: (MainTab) -> Unit,
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = CtkTheme.colors
@@ -116,6 +119,13 @@ fun CtkBottomBar(
                     icon = Icons.Default.Extension,
                     selected = selected == MainTab.Kits,
                     onClick = { onSelect(MainTab.Kits) },
+                    modifier = Modifier.weight(1f),
+                )
+                EqualTab(
+                    label = stringResource(R.string.nav_keep_screen_on),
+                    icon = Icons.Default.Lightbulb,
+                    selected = keepScreenOn,
+                    onClick = onToggleKeepScreenOn,
                     modifier = Modifier.weight(1f),
                 )
                 EqualTab(

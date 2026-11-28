@@ -9,6 +9,7 @@ class AppContainer(context: Context) {
     val tokenStore = TokenStore(context.applicationContext)
     val localeStore = LocaleStore(context.applicationContext)
     val themeStore = ThemeStore(context.applicationContext)
+    val keepScreenOnStore = KeepScreenOnStore(context.applicationContext)
 
     private val _unauthorized = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val unauthorized: SharedFlow<Unit> = _unauthorized.asSharedFlow()

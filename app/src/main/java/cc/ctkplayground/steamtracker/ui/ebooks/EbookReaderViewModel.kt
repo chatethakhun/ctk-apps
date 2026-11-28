@@ -255,7 +255,8 @@ class EbookReaderViewModel(
         prefetchJob = viewModelScope.launch(Dispatchers.IO) {
             val count = _state.value.pageCount
             if (count <= 0) return@launch
-            val neighbors = listOf(centerPage - 1, centerPage + 1, centerPage - 2, centerPage + 2)
+            // Only the immediate neighbours: each prefetch is a full PDF render on the CPU.
+            val neighbors = listOf(centerPage + 1, centerPage - 1)
                 .filter { it in 1..count && it != centerPage }
             for (page in neighbors) {
                 if (!isActive) return@launch
@@ -313,7 +314,8 @@ class EbookReaderViewModel(
     private fun scheduleProgressSave(page: Int, pageCount: Int) {
         progressJob?.cancel()
         progressJob = viewModelScope.launch {
-            delay(500)
+            // Longer debounce so fast page-flipping writes once instead of per page.
+            delay(1500)
             val local = withContext(Dispatchers.IO) {
                 repository.writeOfflineProgress(ebookId, page, pageCount)
             }
@@ -383,9 +385,9 @@ class EbookReaderViewModel(
 
     companion object {
         private const val PAGE_CACHE_CAPACITY = 5
-        private const val RENDER_SCREEN_FACTOR = 1.25f
+        private const val RENDER_SCREEN_FACTOR = 1f
         private const val MIN_MAX_EDGE = 1280
-        private const val MAX_MAX_EDGE = 2560
+        private const val MAX_MAX_EDGE = 2048
         private const val MAX_UPSCALE = 3f
 
         fun factory(

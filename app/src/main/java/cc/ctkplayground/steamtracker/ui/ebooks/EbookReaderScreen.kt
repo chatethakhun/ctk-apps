@@ -1,5 +1,6 @@
 package cc.ctkplayground.steamtracker.ui.ebooks
 
+import android.app.Activity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,12 +41,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -64,11 +68,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import cc.ctkplayground.steamtracker.R
 import cc.ctkplayground.steamtracker.ui.components.ErrorText
 import coil.ImageLoader
 import coil.compose.AsyncImage
@@ -93,10 +99,20 @@ fun EbookReaderScreen(
     onGoToPage: (Int) -> Unit,
     imageUrl: (Int) -> String,
     imageLoader: ImageLoader,
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
 ) {
     val ebook = state.ebook
     val title = ebook?.title?.ifBlank { ebook.originalFilename } ?: "Reader"
     var goToPageOpen by remember { mutableStateOf(false) }
+    val activity = LocalContext.current as? Activity
+    val setInteracting: (Boolean) -> Unit = { active ->
+        activity?.let { ReaderRefreshRate.apply(it, interacting = active) }
+    }
+    DisposableEffect(activity) {
+        activity?.let { ReaderRefreshRate.apply(it, interacting = false) }
+        onDispose { activity?.let { ReaderRefreshRate.reset(it) } }
+    }
 
     Scaffold(
         topBar = {
@@ -115,6 +131,19 @@ fun EbookReaderScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onToggleKeepScreenOn) {
+                        Icon(
+                            Icons.Default.Lightbulb,
+                            contentDescription = stringResource(R.string.nav_keep_screen_on),
+                            tint = if (keepScreenOn) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
                     }
                 },
             )
@@ -167,6 +196,7 @@ fun EbookReaderScreen(
                         onPageChange = onGoToPage,
                         onPrev = onPrev,
                         onNext = onNext,
+                        onInteractingChange = setInteracting,
                     )
                 }
                 state.pageBitmap != null -> {
@@ -175,6 +205,7 @@ fun EbookReaderScreen(
                         pageKey = state.currentPage,
                         onSwipePrev = onPrev,
                         onSwipeNext = onNext,
+                        onInteractingChange = setInteracting,
                     ) {
                         Image(
                             bitmap = bitmap.asImageBitmap(),
@@ -314,6 +345,7 @@ private fun AlbumPager(
     onPageChange: (Int) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
+    onInteractingChange: (Boolean) -> Unit,
 ) {
     val images = state.albumImages
     if (images.isEmpty()) {
@@ -381,6 +413,7 @@ private fun AlbumPager(
             onOverflowChange = { overflows ->
                 if (page == pagerState.currentPage) pageOverflows = overflows
             },
+            onInteractingChange = onInteractingChange,
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
@@ -406,8 +439,10 @@ private fun ZoomableContent(
     canSwipePages: Boolean = true,
     onScaleChange: (Float) -> Unit = {},
     onOverflowChange: (Boolean) -> Unit = {},
+    onInteractingChange: (Boolean) -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val currentOnInteractingChange by rememberUpdatedState(onInteractingChange)
     var scale by remember(pageKey) { mutableFloatStateOf(1f) }
     var offset by remember(pageKey) { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(Size.Zero) }
@@ -454,6 +489,7 @@ private fun ZoomableContent(
             .pointerInput(pageKey, containerSize, contentSize) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
+                    currentOnInteractingChange(true)
                     var zoom = scale
                     var pan = offset
                     var multiTouch = false
@@ -504,6 +540,8 @@ private fun ZoomableContent(
                             }
                         }
                     } while (true)
+
+                    currentOnInteractingChange(false)
 
                     if (scale < SNAP_SCALE && !contentOverflows(contentSize, containerSize, MIN_SCALE)) {
                         scale = MIN_SCALE

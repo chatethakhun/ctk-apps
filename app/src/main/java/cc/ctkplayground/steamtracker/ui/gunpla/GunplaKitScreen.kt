@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
@@ -88,6 +89,8 @@ fun GunplaKitScreen(
     onRequestDeleteSection: (GunplaSection) -> Unit,
     onCancelDeleteSection: () -> Unit,
     onConfirmDeleteSection: () -> Unit,
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
 ) {
     val colors = CtkTheme.colors
     val kit = state.kit
@@ -169,6 +172,15 @@ fun GunplaKitScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onToggleKeepScreenOn) {
+                        Icon(
+                            Icons.Default.Lightbulb,
+                            contentDescription = stringResource(R.string.nav_keep_screen_on),
+                            tint = if (keepScreenOn) colors.games else colors.inkSoft,
                         )
                     }
                 },
