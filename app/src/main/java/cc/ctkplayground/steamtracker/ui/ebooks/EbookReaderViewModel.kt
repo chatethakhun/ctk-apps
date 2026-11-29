@@ -385,9 +385,9 @@ class EbookReaderViewModel(
 
     companion object {
         private const val PAGE_CACHE_CAPACITY = 5
-        private const val RENDER_SCREEN_FACTOR = 1f
-        private const val MIN_MAX_EDGE = 1280
-        private const val MAX_MAX_EDGE = 2048
+        private const val RENDER_SCREEN_FACTOR = 0.75f
+        private const val MIN_MAX_EDGE = 960
+        private const val MAX_MAX_EDGE = 1600
         private const val MAX_UPSCALE = 3f
 
         fun factory(
