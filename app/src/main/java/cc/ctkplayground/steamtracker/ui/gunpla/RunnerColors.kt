@@ -6,27 +6,42 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import cc.ctkplayground.steamtracker.R
 
 /**
@@ -76,15 +91,25 @@ private val PRESET_BY_KEY: Map<String, GunplaColorPreset> = buildMap {
 }
 
 private val SEPARATORS = Regex("[/|,]+")
+private val CUSTOM_WITH_HEX = Regex("^(.*?)\\s*#([0-9a-fA-F]{6})$")
+private const val FALLBACK_SWATCH_HEX = "#A8A29E"
 
 data class ParsedRunnerColors(
     val presetIds: List<String>,
     val custom: List<String>,
 )
 
+/** A color added by the user: a name plus an optional "#RRGGBB" value. */
+data class CustomColor(
+    /** Display name; falls back to the hex when left empty */
+    val name: String,
+    /** "#RRGGBB" uppercase, or null for legacy free text without a color */
+    val hex: String?,
+)
+
 private fun normalizeToken(raw: String): String = raw.trim().replace(Regex("\\s+"), " ")
 
-/** Splits stored text into chip ids and free-text labels. */
+/** Splits stored text into chip ids and custom tokens (raw, e.g. "pearl #E8E0D0"). */
 fun parseRunnerColors(value: String?): ParsedRunnerColors {
     val tokens = (value ?: "").split(SEPARATORS).map(::normalizeToken).filter { it.isNotEmpty() }
     val presetIds = mutableListOf<String>()
@@ -102,7 +127,23 @@ fun parseRunnerColors(value: String?): ParsedRunnerColors {
     return ParsedRunnerColors(presetIds, custom)
 }
 
-/** Stores as slash-separated preset ids followed by custom labels. */
+/** Reads a custom token such as "pearl #E8E0D0" (or a legacy plain "pearl"). */
+fun splitCustomColor(token: String): CustomColor {
+    val trimmed = normalizeToken(token)
+    val match = CUSTOM_WITH_HEX.find(trimmed) ?: return CustomColor(trimmed, null)
+    val hex = "#" + match.groupValues[2].uppercase()
+    val name = match.groupValues[1].trim().ifEmpty { hex }
+    return CustomColor(name, hex)
+}
+
+/** Builds the stored token for a custom color: "name #RRGGBB" or just the name. */
+fun formatCustomColor(color: CustomColor): String {
+    val name = normalizeToken(color.name)
+    val hex = color.hex?.uppercase() ?: return name
+    return if (name.isEmpty()) hex else "$name $hex"
+}
+
+/** Stores as slash-separated preset ids followed by custom tokens. Matches the web format. */
 fun formatRunnerColors(presetIds: List<String>, custom: List<String>): String {
     val parts = mutableListOf<String>()
     val seen = mutableSetOf<String>()
@@ -123,9 +164,30 @@ fun formatRunnerColors(presetIds: List<String>, custom: List<String>): String {
     return parts.joinToString(" / ").take(200)
 }
 
+/** Color for a custom chip swatch, or the neutral fallback when there is no hex. */
+fun customSwatchArgb(hex: String?): Long {
+    val digits = hex?.removePrefix("#")?.takeIf { it.length == 6 }
+        ?: FALLBACK_SWATCH_HEX.removePrefix("#")
+    return 0xFF000000L or digits.toLong(16)
+}
+
+/** HSV (hue 0–360, saturation and value 0–1) to a Compose color. */
+fun hsvToColor(hue: Float, saturation: Float, value: Float): Color =
+    Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
+
+/** HSV to "#RRGGBB" uppercase. */
+fun hsvToHex(hue: Float, saturation: Float, value: Float): String {
+    val rgb = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value))
+    return "#%06X".format(rgb and 0xFFFFFF)
+}
+
+private val HUE_COLORS = listOf(
+    Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red,
+)
+
 /**
- * Preset color chips plus a free-text field for anything else. The stored value is the same
- * text the web app uses, so the two clients stay compatible.
+ * Preset color chips, custom colors (name plus picked color), and a draft row to add one.
+ * The stored value is the same text the web app uses, so the two clients stay compatible.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -135,24 +197,30 @@ fun RunnerColorPicker(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedIds by remember { mutableStateOf(parseRunnerColors(value).presetIds) }
-    var customText by remember {
-        mutableStateOf(parseRunnerColors(value).custom.joinToString(" / "))
-    }
+    val initial = parseRunnerColors(value)
+    var selectedIds by remember { mutableStateOf(initial.presetIds) }
+    var customs by remember { mutableStateOf(initial.custom.map(::splitCustomColor)) }
+
+    // Draft for a new custom color.
+    var draftName by remember { mutableStateOf("") }
+    var hue by remember { mutableFloatStateOf(0f) }
+    var saturation by remember { mutableFloatStateOf(0f) }
+    var brightness by remember { mutableFloatStateOf(0.72f) }
+    val draftHex = hsvToHex(hue, saturation, brightness)
+    val draftColor = hsvToColor(hue, saturation, brightness)
 
     fun emit() {
-        val custom = customText.split(SEPARATORS)
-        onValueChange(formatRunnerColors(selectedIds, custom))
+        onValueChange(formatRunnerColors(selectedIds, customs.map(::formatCustomColor)))
     }
 
     // Resync only when the stored value changes from outside (e.g. after a save or reset),
-    // so typing separators like "/" is not overwritten while the user edits.
+    // so the draft and in-progress edits are not overwritten.
     LaunchedEffect(value) {
-        val current = formatRunnerColors(selectedIds, customText.split(SEPARATORS))
+        val current = formatRunnerColors(selectedIds, customs.map(::formatCustomColor))
         if (current != value) {
             val parsed = parseRunnerColors(value)
             selectedIds = parsed.presetIds
-            customText = parsed.custom.joinToString(" / ")
+            customs = parsed.custom.map(::splitCustomColor)
         }
     }
 
@@ -171,35 +239,142 @@ fun RunnerColorPicker(
                         emit()
                     },
                     label = { Text(stringResource(preset.labelRes)) },
-                    leadingIcon = {
-                        Box(
-                            Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(Color(preset.argb))
-                                .then(
-                                    if (preset.bordered) {
-                                        Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        )
-                    },
+                    leadingIcon = { ColorDot(Color(preset.argb), preset.bordered) },
                 )
             }
         }
+
+        if (customs.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                customs.forEachIndexed { index, custom ->
+                    InputChip(
+                        selected = true,
+                        enabled = enabled,
+                        onClick = {
+                            customs = customs.filterIndexed { i, _ -> i != index }
+                            emit()
+                        },
+                        label = { Text(custom.name) },
+                        leadingIcon = {
+                            ColorDot(Color(customSwatchArgb(custom.hex)), bordered = true)
+                        },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.gunpla_color_remove),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
         OutlinedTextField(
-            value = customText,
-            onValueChange = {
-                customText = it
-                emit()
-            },
+            value = draftName,
+            onValueChange = { draftName = it },
             label = { Text(stringResource(R.string.gunpla_color_other)) },
             placeholder = { Text(stringResource(R.string.gunpla_color_custom_hint)) },
             singleLine = true,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(draftColor)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+            )
+            Text(draftHex, style = MaterialTheme.typography.bodySmall)
+        }
+        GradientSlider(
+            value = hue / 360f,
+            onValueChange = { hue = it * 360f },
+            brush = Brush.horizontalGradient(HUE_COLORS),
+            enabled = enabled,
+            contentDescription = stringResource(R.string.gunpla_color_hue),
+        )
+        GradientSlider(
+            value = saturation,
+            onValueChange = { saturation = it },
+            brush = Brush.horizontalGradient(
+                listOf(hsvToColor(hue, 0f, brightness), hsvToColor(hue, 1f, brightness)),
+            ),
+            enabled = enabled,
+            contentDescription = stringResource(R.string.gunpla_color_saturation),
+        )
+        GradientSlider(
+            value = brightness,
+            onValueChange = { brightness = it },
+            brush = Brush.horizontalGradient(
+                listOf(Color.Black, hsvToColor(hue, saturation, 1f)),
+            ),
+            enabled = enabled,
+            contentDescription = stringResource(R.string.gunpla_color_brightness),
+        )
+
+        Button(
+            onClick = {
+                val name = draftName.trim()
+                customs = customs + CustomColor(name, draftHex)
+                draftName = ""
+                emit()
+            },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Text(stringResource(R.string.gunpla_color_add), Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun ColorDot(color: Color, bordered: Boolean) {
+    Box(
+        Modifier
+            .size(10.dp)
+            .clip(CircleShape)
+            .background(color)
+            .then(
+                if (bordered) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                else Modifier,
+            ),
+    )
+}
+
+/** Slider drawn over a gradient track, so the track itself shows the color range. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GradientSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    brush: Brush,
+    enabled: Boolean,
+    contentDescription: String,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(24.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(brush),
+    ) {
+        Slider(
+            value = value.coerceIn(0f, 1f),
+            onValueChange = onValueChange,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            colors = SliderDefaults.colors(
+                activeTrackColor = Color.Transparent,
+                inactiveTrackColor = Color.Transparent,
+            ),
         )
     }
 }

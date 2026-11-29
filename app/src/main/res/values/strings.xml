@@ -151,4 +151,9 @@
     <string name="gunpla_color_silver">Silver</string>
     <string name="gunpla_color_other">Other colors</string>
     <string name="gunpla_color_custom_hint">e.g. pearl</string>
+    <string name="gunpla_color_add">Add color</string>
+    <string name="gunpla_color_remove">Remove color</string>
+    <string name="gunpla_color_hue">Hue</string>
+    <string name="gunpla_color_saturation">Saturation</string>
+    <string name="gunpla_color_brightness">Brightness</string>
 </resources>

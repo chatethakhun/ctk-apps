@@ -151,4 +151,9 @@
     <string name="gunpla_color_silver">เงิน</string>
     <string name="gunpla_color_other">สีอื่น</string>
     <string name="gunpla_color_custom_hint">เช่น pearl</string>
+    <string name="gunpla_color_add">เพิ่มสี</string>
+    <string name="gunpla_color_remove">ลบสี</string>
+    <string name="gunpla_color_hue">เฉดสี</string>
+    <string name="gunpla_color_saturation">ความอิ่มสี</string>
+    <string name="gunpla_color_brightness">ความสว่าง</string>
 </resources>
