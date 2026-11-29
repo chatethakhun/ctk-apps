@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import cc.ctkplayground.steamtracker.data.ApiException
 import cc.ctkplayground.steamtracker.data.DashboardSummary
 import cc.ctkplayground.steamtracker.data.TrackerRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +26,8 @@ class DashboardViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardUiState())
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
+    private var syncJob: Job? = null
+    private var syncPaused = false
 
     init {
         refresh()
@@ -46,12 +50,15 @@ class DashboardViewModel(
     }
 
     fun syncAll() {
-        viewModelScope.launch {
+        if (syncJob?.isActive == true) return
+        syncJob = viewModelScope.launch {
             _state.update { it.copy(syncing = true, error = null) }
             try {
                 repository.syncAll()
                 val summary = repository.dashboard()
                 _state.update { it.copy(syncing = false, summary = summary) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: ApiException) {
                 _state.update { it.copy(syncing = false, error = e.message) }
             } catch (e: Exception) {
@@ -60,6 +67,23 @@ class DashboardViewModel(
                 }
             }
         }
+    }
+
+    /** Stops the sync-all polling while the dashboard is not on screen. */
+    fun pauseSync() {
+        val job = syncJob ?: return
+        if (!job.isActive) return
+        job.cancel()
+        syncJob = null
+        syncPaused = true
+        _state.update { it.copy(syncing = false) }
+    }
+
+    /** Reloads the summary after returning to the dashboard if a sync was paused. */
+    fun resumeAfterPause() {
+        if (!syncPaused) return
+        syncPaused = false
+        refresh()
     }
 
     companion object {

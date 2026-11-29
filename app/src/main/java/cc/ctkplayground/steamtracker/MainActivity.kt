@@ -20,6 +20,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -285,6 +287,9 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 factory = DashboardViewModel.factory(repository),
             )
             val dashState by dashboardViewModel.state.collectAsStateWithLifecycle()
+            // Stop the sync-all poll while this screen is hidden or the app is in the background.
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { dashboardViewModel.pauseSync() }
+            LifecycleEventEffect(Lifecycle.Event.ON_START) { dashboardViewModel.resumeAfterPause() }
             DashboardScreen(
                 user = user,
                 state = dashState,
