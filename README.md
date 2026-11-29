@@ -63,5 +63,6 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 ### Notes
 
 - Workflow: [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)
-- APK is signed with the **debug keystore** for sideload (fine for personal/GitHub distribution; not for Play Store)
+- APK is signed with a **stable release keystore** stored in GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), so every release can update the previous one in place. Keep a backup of the keystore: losing it means users must uninstall to switch keys.
+- Local `assembleRelease` without those env vars falls back to the debug key
 - Tag format: `android-vMAJOR.MINOR.PATCH` so `versionName` / `versionCode` are derived automatically
