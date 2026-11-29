@@ -156,4 +156,14 @@
     <string name="gunpla_color_hue">Hue</string>
     <string name="gunpla_color_saturation">Saturation</string>
     <string name="gunpla_color_brightness">Brightness</string>
+    <string name="saved_colors_title">Color list</string>
+    <string name="saved_colors_hint">Colors you save here appear in the Add runner color picker.</string>
+    <string name="saved_colors_empty">No saved colors yet. Add one above or from the Add runner picker.</string>
+    <string name="saved_colors_add">Save color</string>
+    <string name="saved_colors_name">Name</string>
+    <string name="saved_colors_edit">Edit</string>
+    <string name="saved_colors_load_failed">Could not load your colors.</string>
+    <string name="saved_colors_save_failed">Could not save this color.</string>
+    <string name="saved_colors_duplicate">A saved color with this name already exists.</string>
+    <string name="saved_colors_invalid">Names cannot contain / | , or #.</string>
 </resources>

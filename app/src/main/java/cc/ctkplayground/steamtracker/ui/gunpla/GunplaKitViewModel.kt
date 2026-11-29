@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cc.ctkplayground.steamtracker.R
 import cc.ctkplayground.steamtracker.data.GunplaKitDetail
+import cc.ctkplayground.steamtracker.data.GunplaSavedColor
 import cc.ctkplayground.steamtracker.data.GunplaPart
 import cc.ctkplayground.steamtracker.data.GunplaSection
 import cc.ctkplayground.steamtracker.data.TrackerRepository
@@ -59,6 +60,8 @@ data class GunplaKitUiState(
     val duplicateSection: GunplaSection? = null,
     val duplicateName: String = "",
     val deleteSection: GunplaSection? = null,
+    /** Colors this account saved for runners, shown in the color picker. */
+    val savedColors: List<GunplaSavedColor> = emptyList(),
 )
 
 class GunplaKitViewModel(
@@ -71,6 +74,30 @@ class GunplaKitViewModel(
 
     init {
         refresh()
+        loadSavedColors()
+    }
+
+    private fun loadSavedColors() {
+        viewModelScope.launch {
+            try {
+                val colors = repository.listGunplaSavedColors()
+                _state.update { it.copy(savedColors = colors) }
+            } catch (_: Exception) {
+                // Saved colors are optional; the picker still works with the presets.
+            }
+        }
+    }
+
+    /** Saves a color to the account. A name clash (409) is ignored: that color is already saved. */
+    fun saveColor(name: String, hex: String) {
+        viewModelScope.launch {
+            try {
+                val saved = repository.createGunplaSavedColor(name, hex)
+                _state.update { it.copy(savedColors = it.savedColors + saved) }
+            } catch (_: Exception) {
+                // Not fatal: the color is still applied to the runner.
+            }
+        }
     }
 
     fun refresh() {

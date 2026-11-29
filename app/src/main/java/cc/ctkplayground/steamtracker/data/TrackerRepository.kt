@@ -377,6 +377,19 @@ class TrackerRepository(
         client.call { deleteGunplaRunner(id) }
     }
 
+    suspend fun listGunplaSavedColors(): List<GunplaSavedColor> =
+        client.call { listGunplaSavedColors().colors }
+
+    suspend fun createGunplaSavedColor(name: String, hex: String): GunplaSavedColor =
+        client.call { createGunplaSavedColor(GunplaSavedColorCreateBody(name, hex)).color }
+
+    suspend fun updateGunplaSavedColor(id: Int, name: String? = null, hex: String? = null): GunplaSavedColor =
+        client.call { updateGunplaSavedColor(id, GunplaSavedColorPatchBody(name, hex)).color }
+
+    suspend fun deleteGunplaSavedColor(id: Int) {
+        client.call { deleteGunplaSavedColor(id) }
+    }
+
     suspend fun addGunplaSection(kitId: Int, name: String): GunplaKitDetail =
         client.call { addGunplaSection(kitId, GunplaSectionCreateBody(name)).kit }
 

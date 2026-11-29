@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cc.ctkplayground.steamtracker.R
+import cc.ctkplayground.steamtracker.data.GunplaSavedColor
 
 /**
  * Canonical runner color chips. Mirrors the web app's `lib/gunpla-colors.ts` so both
@@ -195,6 +196,8 @@ fun RunnerColorPicker(
     value: String,
     enabled: Boolean,
     onValueChange: (String) -> Unit,
+    savedColors: List<GunplaSavedColor> = emptyList(),
+    onSaveColor: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val initial = parseRunnerColors(value)
@@ -241,6 +244,32 @@ fun RunnerColorPicker(
                     label = { Text(stringResource(preset.labelRes)) },
                     leadingIcon = { ColorDot(Color(preset.argb), preset.bordered) },
                 )
+            }
+        }
+
+        if (savedColors.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                savedColors.forEach { saved ->
+                    val hex = saved.hex.uppercase()
+                    val chosen = customs.any { it.name == saved.name && it.hex == hex }
+                    FilterChip(
+                        selected = chosen,
+                        enabled = enabled,
+                        onClick = {
+                            customs = if (chosen) {
+                                customs.filterNot { it.name == saved.name && it.hex == hex }
+                            } else {
+                                customs + CustomColor(saved.name, hex)
+                            }
+                            emit()
+                        },
+                        label = { Text(saved.name) },
+                        leadingIcon = { ColorDot(Color(customSwatchArgb(hex)), bordered = true) },
+                    )
+                }
             }
         }
 
@@ -325,6 +354,9 @@ fun RunnerColorPicker(
                 customs = customs + CustomColor(name, draftHex)
                 draftName = ""
                 emit()
+                // Keep the color on the account so it shows up in the saved row next time.
+                val alreadySaved = savedColors.any { it.hex.equals(draftHex, ignoreCase = true) && it.name == (name.ifEmpty { draftHex }) }
+                if (!alreadySaved) onSaveColor(name, draftHex)
             },
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
@@ -375,6 +407,81 @@ private fun GradientSlider(
                 activeTrackColor = Color.Transparent,
                 inactiveTrackColor = Color.Transparent,
             ),
+        )
+    }
+}
+
+/**
+ * Hue, saturation and brightness editor for a single "#RRGGBB" value. Reports each change as
+ * hex. It only re-reads [hex] when that value differs from what it last reported, so dragging
+ * a slider to gray does not jump the hue back to zero.
+ */
+@Composable
+fun HsvColorEditor(
+    hex: String,
+    enabled: Boolean,
+    onHexChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var hue by remember { mutableFloatStateOf(0f) }
+    var saturation by remember { mutableFloatStateOf(0f) }
+    var brightness by remember { mutableFloatStateOf(0.72f) }
+    var current by remember { mutableStateOf("") }
+
+    fun readFrom(value: String) {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(customSwatchArgb(value).toInt(), hsv)
+        hue = hsv[0]
+        saturation = hsv[1]
+        brightness = hsv[2]
+        current = hsvToHex(hue, saturation, brightness)
+    }
+
+    LaunchedEffect(hex) {
+        if (!hex.equals(current, ignoreCase = true)) readFrom(hex)
+    }
+
+    fun update(newHue: Float = hue, newSaturation: Float = saturation, newBrightness: Float = brightness) {
+        hue = newHue
+        saturation = newSaturation
+        brightness = newBrightness
+        current = hsvToHex(hue, saturation, brightness)
+        onHexChange(current)
+    }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(hsvToColor(hue, saturation, brightness))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+            )
+            Text(current, style = MaterialTheme.typography.bodySmall)
+        }
+        GradientSlider(
+            value = hue / 360f,
+            onValueChange = { update(newHue = it * 360f) },
+            brush = Brush.horizontalGradient(HUE_COLORS),
+            enabled = enabled,
+            contentDescription = "",
+        )
+        GradientSlider(
+            value = saturation,
+            onValueChange = { update(newSaturation = it) },
+            brush = Brush.horizontalGradient(
+                listOf(hsvToColor(hue, 0f, brightness), hsvToColor(hue, 1f, brightness)),
+            ),
+            enabled = enabled,
+            contentDescription = "",
+        )
+        GradientSlider(
+            value = brightness,
+            onValueChange = { update(newBrightness = it) },
+            brush = Brush.horizontalGradient(listOf(Color.Black, hsvToColor(hue, saturation, 1f))),
+            enabled = enabled,
+            contentDescription = "",
         )
     }
 }

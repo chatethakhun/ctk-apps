@@ -336,6 +336,38 @@ data class GunplaKitCreateBody(
     val sectionNames: List<String>? = null,
 )
 
+/** A color the account saved for reuse on runners (name plus "#RRGGBB"). */
+@Serializable
+data class GunplaSavedColor(
+    val id: Int,
+    val name: String,
+    val hex: String,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+)
+
+@Serializable
+data class GunplaSavedColorsResponse(
+    val colors: List<GunplaSavedColor> = emptyList(),
+)
+
+@Serializable
+data class GunplaSavedColorResponse(
+    val color: GunplaSavedColor,
+)
+
+@Serializable
+data class GunplaSavedColorCreateBody(
+    val name: String,
+    val hex: String,
+)
+
+@Serializable
+data class GunplaSavedColorPatchBody(
+    val name: String? = null,
+    val hex: String? = null,
+)
+
 @Serializable
 data class GunplaRunnerCreateBody(
     val code: String,

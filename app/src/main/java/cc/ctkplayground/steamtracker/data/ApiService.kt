@@ -100,6 +100,21 @@ interface ApiService {
     @DELETE("gunpla/kits/{id}")
     suspend fun deleteGunplaKit(@Path("id") id: Int): Response<Unit>
 
+    @GET("gunpla/colors")
+    suspend fun listGunplaSavedColors(): GunplaSavedColorsResponse
+
+    @POST("gunpla/colors")
+    suspend fun createGunplaSavedColor(@Body body: GunplaSavedColorCreateBody): GunplaSavedColorResponse
+
+    @PATCH("gunpla/colors/{id}")
+    suspend fun updateGunplaSavedColor(
+        @Path("id") id: Int,
+        @Body body: GunplaSavedColorPatchBody,
+    ): GunplaSavedColorResponse
+
+    @DELETE("gunpla/colors/{id}")
+    suspend fun deleteGunplaSavedColor(@Path("id") id: Int): Response<Unit>
+
     @POST("gunpla/kits/{id}/runners")
     suspend fun addGunplaRunner(
         @Path("id") kitId: Int,

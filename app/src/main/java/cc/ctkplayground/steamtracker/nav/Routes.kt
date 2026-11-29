@@ -13,6 +13,7 @@ object Routes {
     const val EbookReader = "ebooks/{ebookId}"
     const val Kits = "kits"
     const val KitDetail = "kits/{kitId}"
+    const val Colors = "gunpla-colors"
 
     fun gameDetail(appId: Int) = "games/$appId"
 
@@ -24,7 +25,7 @@ object Routes {
         route == Ebooks || route?.startsWith("ebooks/") == true
 
     fun isKitRoute(route: String?): Boolean =
-        route == Kits || route?.startsWith("kits/") == true
+        route == Kits || route == Colors || route?.startsWith("kits/") == true
 
     fun isMainTab(route: String?): Boolean =
         route == Ebooks || route == Games || route == Kits || route == Settings

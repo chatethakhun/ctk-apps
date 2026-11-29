@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +55,7 @@ fun GunplaListScreen(
     onRequestDelete: (GunplaKitSummary) -> Unit,
     onCancelDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
+    onOpenColors: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val colors = CtkTheme.colors
@@ -111,6 +113,12 @@ fun GunplaListScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.gunpla_title)) },
                 actions = {
+                    IconButton(onClick = onOpenColors) {
+                        Icon(
+                            Icons.Default.Palette,
+                            contentDescription = stringResource(R.string.saved_colors_title),
+                        )
+                    }
                     IconButton(
                         onClick = onRefresh,
                         enabled = !state.loading && !state.refreshing && !state.deleting,

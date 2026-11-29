@@ -156,4 +156,14 @@
     <string name="gunpla_color_hue">เฉดสี</string>
     <string name="gunpla_color_saturation">ความอิ่มสี</string>
     <string name="gunpla_color_brightness">ความสว่าง</string>
+    <string name="saved_colors_title">รายการสี</string>
+    <string name="saved_colors_hint">สีที่บันทึกไว้ที่นี่จะแสดงในตัวเลือกสีตอนเพิ่มแผง</string>
+    <string name="saved_colors_empty">ยังไม่มีสีที่บันทึก เพิ่มด้านบนหรือจากตัวเลือกสีตอนเพิ่มแผงได้</string>
+    <string name="saved_colors_add">บันทึกสี</string>
+    <string name="saved_colors_name">ชื่อสี</string>
+    <string name="saved_colors_edit">แก้ไข</string>
+    <string name="saved_colors_load_failed">โหลดรายการสีไม่สำเร็จ</string>
+    <string name="saved_colors_save_failed">บันทึกสีไม่สำเร็จ</string>
+    <string name="saved_colors_duplicate">มีสีที่บันทึกชื่อนี้อยู่แล้ว</string>
+    <string name="saved_colors_invalid">ชื่อห้ามมี / | , หรือ #</string>
 </resources>

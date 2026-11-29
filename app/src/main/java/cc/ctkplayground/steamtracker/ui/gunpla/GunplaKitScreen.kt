@@ -47,6 +47,7 @@ import cc.ctkplayground.steamtracker.R
 import cc.ctkplayground.steamtracker.data.GunplaKitDetail
 import cc.ctkplayground.steamtracker.data.GunplaPart
 import cc.ctkplayground.steamtracker.data.GunplaRunner
+import cc.ctkplayground.steamtracker.data.GunplaSavedColor
 import cc.ctkplayground.steamtracker.data.GunplaSection
 import cc.ctkplayground.steamtracker.ui.components.CtkConfirmDialog
 import cc.ctkplayground.steamtracker.ui.components.CtkPanel
@@ -71,6 +72,7 @@ fun GunplaKitScreen(
     onAddRunner: () -> Unit,
     onUpdateRunnerPieces: (Int, String) -> Unit,
     onUpdateRunnerColors: (Int, String) -> Unit,
+    onSaveColor: (String, String) -> Unit,
     onDeleteRunner: (Int) -> Unit,
     onSectionName: (String) -> Unit,
     onAddSection: () -> Unit,
@@ -245,6 +247,7 @@ fun GunplaKitScreen(
                                 onAddRunner = onAddRunner,
                                 onUpdateRunnerPieces = onUpdateRunnerPieces,
                                 onUpdateRunnerColors = onUpdateRunnerColors,
+                                onSaveColor = onSaveColor,
                                 onDeleteRunner = onDeleteRunner,
                                 onSetPartCut = onSetPartCut,
                             )
@@ -287,6 +290,7 @@ private fun RunnersTab(
     onAddRunner: () -> Unit,
     onUpdateRunnerPieces: (Int, String) -> Unit,
     onUpdateRunnerColors: (Int, String) -> Unit,
+    onSaveColor: (String, String) -> Unit,
     onDeleteRunner: (Int) -> Unit,
     onSetPartCut: (Int, Boolean) -> Unit,
 ) {
@@ -317,6 +321,8 @@ private fun RunnersTab(
                         value = state.runnerColors,
                         enabled = !state.busy,
                         onValueChange = onRunnerColors,
+                        savedColors = state.savedColors,
+                        onSaveColor = onSaveColor,
                     )
                     OutlinedTextField(
                         value = state.runnerPlateCount,
@@ -374,6 +380,8 @@ private fun RunnersTab(
             onToggle = { onToggleRunner(runner.id) },
             onUpdatePieces = { onUpdateRunnerPieces(runner.id, it) },
             onUpdateColors = { onUpdateRunnerColors(runner.id, it) },
+            savedColors = state.savedColors,
+            onSaveColor = onSaveColor,
             onDelete = { onDeleteRunner(runner.id) },
             onSetPartCut = onSetPartCut,
         )
@@ -392,6 +400,8 @@ private fun RunnerCard(
     onToggle: () -> Unit,
     onUpdatePieces: (String) -> Unit,
     onUpdateColors: (String) -> Unit,
+    savedColors: List<GunplaSavedColor>,
+    onSaveColor: (String, String) -> Unit,
     onDelete: () -> Unit,
     onSetPartCut: (Int, Boolean) -> Unit,
 ) {
@@ -431,6 +441,8 @@ private fun RunnerCard(
                     value = colorDraft,
                     enabled = !busy,
                     onValueChange = { colorDraft = it },
+                    savedColors = savedColors,
+                    onSaveColor = onSaveColor,
                 )
                 Button(
                     onClick = { onUpdateColors(colorDraft) },

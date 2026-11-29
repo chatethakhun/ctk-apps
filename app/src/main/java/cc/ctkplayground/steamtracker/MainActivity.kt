@@ -53,6 +53,8 @@ import cc.ctkplayground.steamtracker.ui.gunpla.GunplaKitScreen
 import cc.ctkplayground.steamtracker.ui.gunpla.GunplaKitViewModel
 import cc.ctkplayground.steamtracker.ui.gunpla.GunplaListScreen
 import cc.ctkplayground.steamtracker.ui.gunpla.GunplaListViewModel
+import cc.ctkplayground.steamtracker.ui.gunpla.SavedColorsScreen
+import cc.ctkplayground.steamtracker.ui.gunpla.SavedColorsViewModel
 import cc.ctkplayground.steamtracker.ui.settings.SettingsScreen
 import cc.ctkplayground.steamtracker.ui.settings.SettingsViewModel
 import cc.ctkplayground.steamtracker.ui.theme.SteamTrackerTheme
@@ -402,6 +404,22 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 onRequestDelete = listViewModel::requestDelete,
                 onCancelDelete = listViewModel::cancelDelete,
                 onConfirmDelete = listViewModel::confirmDelete,
+                onOpenColors = { navController.navigate(Routes.Colors) },
+                bottomBar = { MainBottomBar() },
+            )
+        }
+        composable(Routes.Colors) {
+            val colorsViewModel: SavedColorsViewModel = viewModel(
+                factory = SavedColorsViewModel.factory(app, repository),
+            )
+            val colorsState by colorsViewModel.state.collectAsStateWithLifecycle()
+            SavedColorsScreen(
+                state = colorsState,
+                onBack = { navController.popBackStack() },
+                onAdd = colorsViewModel::add,
+                onEdit = colorsViewModel::setEditing,
+                onUpdate = colorsViewModel::update,
+                onDelete = colorsViewModel::delete,
                 bottomBar = { MainBottomBar() },
             )
         }
@@ -428,6 +446,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 onAddRunner = kitViewModel::addRunner,
                 onUpdateRunnerPieces = kitViewModel::updateRunnerPieceCount,
                 onUpdateRunnerColors = kitViewModel::updateRunnerColors,
+                onSaveColor = kitViewModel::saveColor,
                 onDeleteRunner = kitViewModel::deleteRunner,
                 onSectionName = kitViewModel::onSectionName,
                 onAddSection = kitViewModel::addSection,
