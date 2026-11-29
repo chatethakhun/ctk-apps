@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +38,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -113,6 +117,8 @@ fun EbookReaderScreen(
     val ebook = state.ebook
     val title = ebook?.title?.ifBlank { ebook.originalFilename } ?: "Reader"
     var goToPageOpen by remember { mutableStateOf(false) }
+    var barsVisible by remember { mutableStateOf(true) }
+    val toggleBars: () -> Unit = { barsVisible = !barsVisible }
     val activity = LocalContext.current as? Activity
     val setInteracting: (Boolean) -> Unit = { active ->
         activity?.let { ReaderRefreshRate.apply(it, interacting = active) }
@@ -136,52 +142,7 @@ fun EbookReaderScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(title, maxLines = 1)
-                        if (state.pageCount > 0) {
-                            Text(
-                                "${state.currentPage} / ${state.pageCount}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onToggleKeepScreenOn) {
-                        Icon(
-                            Icons.Default.Lightbulb,
-                            contentDescription = stringResource(R.string.nav_keep_screen_on),
-                            tint = if (keepScreenOn) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            if (state.pageCount > 0) {
-                ReaderBottomBar(
-                    currentPage = state.currentPage,
-                    pageCount = state.pageCount,
-                    onPrev = onPrev,
-                    onNext = onNext,
-                    onOpenGoToPage = { goToPageOpen = true },
-                )
-            }
-        },
-    ) { padding ->
+    Scaffold { padding ->
         Box(
             Modifier
                 .fillMaxSize()
@@ -218,6 +179,7 @@ fun EbookReaderScreen(
                         onPageChange = onGoToPage,
                         onPrev = onPrev,
                         onNext = onNext,
+                        onTap = toggleBars,
                         onInteractingChange = setInteracting,
                         onBrightnessDelta = onBrightnessDelta,
                         onBrightnessDragging = setBrightnessDragging,
@@ -229,6 +191,7 @@ fun EbookReaderScreen(
                         pageKey = state.currentPage,
                         onSwipePrev = onPrev,
                         onSwipeNext = onNext,
+                        onTap = toggleBars,
                         onInteractingChange = setInteracting,
                         onBrightnessDelta = onBrightnessDelta,
                         onBrightnessDragging = setBrightnessDragging,
@@ -260,6 +223,64 @@ fun EbookReaderScreen(
                         .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
+            }
+
+            // Bars float over the page so they never shrink the reading area.
+            AnimatedVisibility(
+                visible = barsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter),
+            ) {
+                TopAppBar(
+                    // Scaffold's padding already clears the status bar.
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    title = {
+                        Column {
+                            Text(title, maxLines = 1)
+                            if (state.pageCount > 0) {
+                                Text(
+                                    "${state.currentPage} / ${state.pageCount}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onToggleKeepScreenOn) {
+                            Icon(
+                                Icons.Default.Lightbulb,
+                                contentDescription = stringResource(R.string.nav_keep_screen_on),
+                                tint = if (keepScreenOn) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+            if (state.pageCount > 0) {
+                AnimatedVisibility(
+                    visible = barsVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    ReaderBottomBar(
+                        currentPage = state.currentPage,
+                        pageCount = state.pageCount,
+                        onPrev = onPrev,
+                        onNext = onNext,
+                        onOpenGoToPage = { goToPageOpen = true },
+                    )
+                }
             }
         }
     }
@@ -382,6 +403,7 @@ private fun AlbumPager(
     onPageChange: (Int) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
+    onTap: () -> Unit,
     onInteractingChange: (Boolean) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
     onBrightnessDragging: (Boolean) -> Unit,
@@ -445,6 +467,7 @@ private fun AlbumPager(
             pageKey = page,
             onSwipePrev = ::goPrev,
             onSwipeNext = ::goNext,
+            onTap = onTap,
             canSwipePages = true,
             onScaleChange = { scale ->
                 if (page == pagerState.currentPage) currentZoom = scale
@@ -480,11 +503,13 @@ private fun ZoomableContent(
     canSwipePages: Boolean = true,
     onScaleChange: (Float) -> Unit = {},
     onOverflowChange: (Boolean) -> Unit = {},
+    onTap: () -> Unit = {},
     onInteractingChange: (Boolean) -> Unit = {},
     onBrightnessDelta: (Float) -> Unit = {},
     onBrightnessDragging: (Boolean) -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val currentOnTap by rememberUpdatedState(onTap)
     val currentOnInteractingChange by rememberUpdatedState(onInteractingChange)
     val currentOnBrightnessDelta by rememberUpdatedState(onBrightnessDelta)
     val currentOnBrightnessDragging by rememberUpdatedState(onBrightnessDragging)
@@ -530,7 +555,10 @@ private fun ZoomableContent(
             .clipToBounds()
             .onSizeChanged { containerSize = it.toSize() }
             .pointerInput(pageKey) {
-                detectTapGestures(onDoubleTap = ::toggleZoomAt)
+                detectTapGestures(
+                    onTap = { currentOnTap() },
+                    onDoubleTap = ::toggleZoomAt,
+                )
             }
             .pointerInput(pageKey, containerSize, contentSize) {
                 awaitEachGesture {
