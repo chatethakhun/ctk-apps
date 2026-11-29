@@ -1,6 +1,8 @@
 package cc.ctkplayground.steamtracker.ui.ebooks
 
 import android.app.Activity
+import android.os.SystemClock
+import android.provider.Settings
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -68,6 +71,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,14 +84,18 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val MIN_SCALE = 1f
 private const val MAX_SCALE = 5f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 private const val SNAP_SCALE = 1.05f
 private const val PAGE_SWIPE_THRESHOLD_PX = 120f
+private const val HOLD_TO_ADJUST_MS = 400L
+private const val MIN_BRIGHTNESS = 0.02f
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -109,9 +117,23 @@ fun EbookReaderScreen(
     val setInteracting: (Boolean) -> Unit = { active ->
         activity?.let { ReaderRefreshRate.apply(it, interacting = active) }
     }
+    var brightnessLevel by remember {
+        mutableFloatStateOf(activity?.let { ReaderBrightness.current(it) } ?: 0.5f)
+    }
+    var brightnessDragging by remember { mutableStateOf(false) }
+    val onBrightnessDelta: (Float) -> Unit = { delta ->
+        brightnessLevel = (brightnessLevel + delta).coerceIn(MIN_BRIGHTNESS, 1f)
+        activity?.let { ReaderBrightness.set(it, brightnessLevel) }
+    }
+    val setBrightnessDragging: (Boolean) -> Unit = { brightnessDragging = it }
     DisposableEffect(activity) {
         activity?.let { ReaderRefreshRate.apply(it, interacting = false) }
-        onDispose { activity?.let { ReaderRefreshRate.reset(it) } }
+        onDispose {
+            activity?.let {
+                ReaderRefreshRate.reset(it)
+                ReaderBrightness.reset(it)
+            }
+        }
     }
 
     Scaffold(
@@ -197,6 +219,8 @@ fun EbookReaderScreen(
                         onPrev = onPrev,
                         onNext = onNext,
                         onInteractingChange = setInteracting,
+                        onBrightnessDelta = onBrightnessDelta,
+                        onBrightnessDragging = setBrightnessDragging,
                     )
                 }
                 state.pageBitmap != null -> {
@@ -206,6 +230,8 @@ fun EbookReaderScreen(
                         onSwipePrev = onPrev,
                         onSwipeNext = onNext,
                         onInteractingChange = setInteracting,
+                        onBrightnessDelta = onBrightnessDelta,
+                        onBrightnessDragging = setBrightnessDragging,
                     ) {
                         Image(
                             bitmap = bitmap.asImageBitmap(),
@@ -223,6 +249,17 @@ fun EbookReaderScreen(
                         )
                     }
                 }
+            }
+            if (brightnessDragging) {
+                Text(
+                    "Brightness ${(brightnessLevel * 100).roundToInt()}%",
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 16.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
             }
         }
     }
@@ -346,6 +383,8 @@ private fun AlbumPager(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onInteractingChange: (Boolean) -> Unit,
+    onBrightnessDelta: (Float) -> Unit,
+    onBrightnessDragging: (Boolean) -> Unit,
 ) {
     val images = state.albumImages
     if (images.isEmpty()) {
@@ -414,6 +453,8 @@ private fun AlbumPager(
                 if (page == pagerState.currentPage) pageOverflows = overflows
             },
             onInteractingChange = onInteractingChange,
+            onBrightnessDelta = onBrightnessDelta,
+            onBrightnessDragging = onBrightnessDragging,
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
@@ -440,9 +481,14 @@ private fun ZoomableContent(
     onScaleChange: (Float) -> Unit = {},
     onOverflowChange: (Boolean) -> Unit = {},
     onInteractingChange: (Boolean) -> Unit = {},
+    onBrightnessDelta: (Float) -> Unit = {},
+    onBrightnessDragging: (Boolean) -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
     val currentOnInteractingChange by rememberUpdatedState(onInteractingChange)
+    val currentOnBrightnessDelta by rememberUpdatedState(onBrightnessDelta)
+    val currentOnBrightnessDragging by rememberUpdatedState(onBrightnessDragging)
+    val touchSlop = LocalViewConfiguration.current.touchSlop
     var scale by remember(pageKey) { mutableFloatStateOf(1f) }
     var offset by remember(pageKey) { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(Size.Zero) }
@@ -488,24 +534,53 @@ private fun ZoomableContent(
             }
             .pointerInput(pageKey, containerSize, contentSize) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     currentOnInteractingChange(true)
                     var zoom = scale
                     var pan = offset
                     var multiTouch = false
                     var horizontalTravel = 0f
                     var verticalTravel = 0f
+                    var movedBeyondSlop = false
+                    var brightnessMode = false
+                    val holdDeadline = down.uptimeMillis + HOLD_TO_ADJUST_MS
 
                     do {
-                        val event = awaitPointerEvent()
+                        // Until the finger moves, wait for the hold deadline. Holding still
+                        // switches this gesture to brightness; moving first keeps pan/zoom/swipe.
+                        val event = if (!brightnessMode && !movedBeyondSlop) {
+                            withTimeoutOrNull(holdDeadline - SystemClock.uptimeMillis()) {
+                                awaitPointerEvent()
+                            }
+                        } else {
+                            awaitPointerEvent()
+                        }
+                        if (event == null) {
+                            brightnessMode = true
+                            currentOnBrightnessDragging(true)
+                            continue
+                        }
                         val pressed = event.changes.filter { it.pressed }
                         if (pressed.isEmpty()) break
                         if (pressed.size >= 2) multiTouch = true
+                        if (!movedBeyondSlop &&
+                            event.changes.any { (it.position - down.position).getDistance() > touchSlop }
+                        ) {
+                            movedBeyondSlop = true
+                        }
 
                         val zoomChange = event.calculateZoom()
                         val panChange = event.calculatePan()
                         val moved = event.changes.any { it.positionChanged() }
                         if (!moved) continue
+
+                        if (brightnessMode) {
+                            if (!multiTouch && containerSize.height > 0f) {
+                                currentOnBrightnessDelta(-panChange.y / containerSize.height)
+                            }
+                            pressed.forEach { it.consume() }
+                            continue
+                        }
 
                         val overflows = contentOverflows(contentSize, containerSize, zoom)
                         val zooming = multiTouch || zoomChange != 1f
@@ -541,6 +616,7 @@ private fun ZoomableContent(
                         }
                     } while (true)
 
+                    currentOnBrightnessDragging(false)
                     currentOnInteractingChange(false)
 
                     if (scale < SNAP_SCALE && !contentOverflows(contentSize, containerSize, MIN_SCALE)) {
@@ -577,6 +653,35 @@ private fun ZoomableContent(
                 },
             content = content,
         )
+    }
+}
+
+/** Screen brightness for this window only; reset to the system level when the reader leaves. */
+private object ReaderBrightness {
+    fun current(activity: Activity): Float {
+        val windowLevel = activity.window.attributes.screenBrightness
+        if (windowLevel >= 0f) return windowLevel
+        return try {
+            Settings.System.getInt(activity.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255f
+        } catch (e: Settings.SettingNotFoundException) {
+            0.5f
+        }
+    }
+
+    fun set(activity: Activity, level: Float) {
+        val window = activity.window
+        val params = window.attributes
+        params.screenBrightness = level.coerceIn(MIN_BRIGHTNESS, 1f)
+        window.attributes = params
+    }
+
+    fun reset(activity: Activity) {
+        val window = activity.window
+        val params = window.attributes
+        if (params.screenBrightness >= 0f) {
+            params.screenBrightness = -1f
+            window.attributes = params
+        }
     }
 }
 
