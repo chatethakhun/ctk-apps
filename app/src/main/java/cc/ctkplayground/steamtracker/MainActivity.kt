@@ -305,6 +305,8 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 state = settingsState,
                 onSelectLocale = settingsViewModel::selectLocale,
                 onSelectTheme = settingsViewModel::selectTheme,
+                onCheckUpdate = settingsViewModel::checkForUpdate,
+                onDownloadUpdate = settingsViewModel::downloadUpdate,
                 bottomBar = { MainBottomBar() },
             )
         }

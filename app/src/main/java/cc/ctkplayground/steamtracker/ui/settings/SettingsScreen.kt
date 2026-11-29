@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +36,8 @@ fun SettingsScreen(
     state: SettingsUiState,
     onSelectLocale: (String) -> Unit,
     onSelectTheme: (String) -> Unit,
+    onCheckUpdate: () -> Unit = {},
+    onDownloadUpdate: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val colors = CtkTheme.colors
@@ -119,6 +122,69 @@ fun SettingsScreen(
                         onSelect = onSelectTheme,
                         enabled = !state.saving,
                     )
+                }
+            }
+
+            CtkPanel(padding = CtkPanelPadding.Md) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.settings_update_title),
+                        style = CtkTypography.titleMedium,
+                        color = colors.ink,
+                    )
+                    Text(
+                        stringResource(R.string.settings_update_hint),
+                        style = CtkTypography.bodyMedium,
+                        color = colors.mist,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    val update = state.updateAvailable
+                    if (update != null) {
+                        Text(
+                            stringResource(R.string.settings_update_available, update.versionName),
+                            style = CtkTypography.bodyMedium,
+                            color = colors.ink,
+                        )
+                        Button(
+                            onClick = onDownloadUpdate,
+                            enabled = !state.updateDownloading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.updateDownloading) R.string.settings_update_downloading
+                                    else R.string.settings_update_download,
+                                ),
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = onCheckUpdate,
+                            enabled = !state.updateChecking,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.updateChecking) R.string.settings_update_checking
+                                    else R.string.settings_update_check,
+                                ),
+                            )
+                        }
+                    }
+                    if (state.updateUpToDate) {
+                        Text(
+                            stringResource(R.string.settings_update_up_to_date),
+                            style = CtkTypography.bodyMedium,
+                            color = colors.mist,
+                        )
+                    }
+                    state.updateMessage?.let { message ->
+                        Text(
+                            message,
+                            style = CtkTypography.bodyMedium,
+                            color = colors.mist,
+                        )
+                    }
                 }
             }
 
