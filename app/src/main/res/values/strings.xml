@@ -135,4 +135,20 @@
     <string name="gunpla_section_left_leg">Left leg</string>
     <string name="gunpla_section_right_leg">Right leg</string>
     <string name="gunpla_section_extras">Weapons / extras</string>
+    <string name="gunpla_color_white">White</string>
+    <string name="gunpla_color_gray">Gray</string>
+    <string name="gunpla_color_dark_gray">Dark gray</string>
+    <string name="gunpla_color_red">Red</string>
+    <string name="gunpla_color_blue">Blue</string>
+    <string name="gunpla_color_yellow">Yellow</string>
+    <string name="gunpla_color_green">Green</string>
+    <string name="gunpla_color_orange">Orange</string>
+    <string name="gunpla_color_purple">Purple</string>
+    <string name="gunpla_color_pink">Pink</string>
+    <string name="gunpla_color_brown">Brown</string>
+    <string name="gunpla_color_clear">Clear</string>
+    <string name="gunpla_color_gold">Gold</string>
+    <string name="gunpla_color_silver">Silver</string>
+    <string name="gunpla_color_other">Other colors</string>
+    <string name="gunpla_color_custom_hint">e.g. pearl</string>
 </resources>

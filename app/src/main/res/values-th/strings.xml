@@ -135,4 +135,20 @@
     <string name="gunpla_section_left_leg">ขาซ้าย</string>
     <string name="gunpla_section_right_leg">ขาขวา</string>
     <string name="gunpla_section_extras">อาวุธ / อื่นๆ</string>
+    <string name="gunpla_color_white">ขาว</string>
+    <string name="gunpla_color_gray">เทา</string>
+    <string name="gunpla_color_dark_gray">เทาเข้ม</string>
+    <string name="gunpla_color_red">แดง</string>
+    <string name="gunpla_color_blue">น้ำเงิน</string>
+    <string name="gunpla_color_yellow">เหลือง</string>
+    <string name="gunpla_color_green">เขียว</string>
+    <string name="gunpla_color_orange">ส้ม</string>
+    <string name="gunpla_color_purple">ม่วง</string>
+    <string name="gunpla_color_pink">ชมพู</string>
+    <string name="gunpla_color_brown">น้ำตาล</string>
+    <string name="gunpla_color_clear">ใส</string>
+    <string name="gunpla_color_gold">ทอง</string>
+    <string name="gunpla_color_silver">เงิน</string>
+    <string name="gunpla_color_other">สีอื่น</string>
+    <string name="gunpla_color_custom_hint">เช่น pearl</string>
 </resources>

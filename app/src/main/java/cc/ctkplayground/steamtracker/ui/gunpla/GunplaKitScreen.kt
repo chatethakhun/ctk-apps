@@ -313,13 +313,10 @@ private fun RunnersTab(
                         enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedTextField(
+                    RunnerColorPicker(
                         value = state.runnerColors,
-                        onValueChange = onRunnerColors,
-                        label = { Text(stringResource(R.string.gunpla_runner_colors)) },
-                        singleLine = true,
                         enabled = !state.busy,
-                        modifier = Modifier.fillMaxWidth(),
+                        onValueChange = onRunnerColors,
                     )
                     OutlinedTextField(
                         value = state.runnerPlateCount,
@@ -430,13 +427,10 @@ private fun RunnerCard(
                 )
             }
             if (expanded) {
-                OutlinedTextField(
+                RunnerColorPicker(
                     value = colorDraft,
-                    onValueChange = { colorDraft = it },
-                    label = { Text(stringResource(R.string.gunpla_runner_colors)) },
-                    singleLine = true,
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    onValueChange = { colorDraft = it },
                 )
                 Button(
                     onClick = { onUpdateColors(colorDraft) },
