@@ -799,7 +799,7 @@ private fun SummarySectionBody(
                     color = colors.ink,
                 )
                 if (runner.colors.isNotBlank()) {
-                    Text(runner.colors, style = CtkTypography.bodySmall, color = colors.mist)
+                    RunnerColorDots(runner.colors)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     runner.parts.forEach { part ->

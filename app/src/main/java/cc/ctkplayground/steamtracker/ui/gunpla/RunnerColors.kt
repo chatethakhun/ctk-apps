@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cc.ctkplayground.steamtracker.R
 import cc.ctkplayground.steamtracker.data.GunplaSavedColor
@@ -363,6 +365,31 @@ fun RunnerColorPicker(
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Text(stringResource(R.string.gunpla_color_add), Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+/**
+ * Row of color swatches for a stored runner color string, without the names. Preset ids use
+ * their fixed color; custom entries use their picked hex (gray when they have none).
+ */
+@Composable
+fun RunnerColorDots(value: String, modifier: Modifier = Modifier) {
+    val parsed = remember(value) { parseRunnerColors(value) }
+    val presetDots = parsed.presetIds.mapNotNull { id ->
+        GUNPLA_COLOR_PRESETS.firstOrNull { it.id == id }?.let { Color(it.argb) to it.bordered }
+    }
+    val customDots = parsed.custom.map { token ->
+        val custom = splitCustomColor(token)
+        Color(customSwatchArgb(custom.hex)) to true
+    }
+    Row(
+        modifier = modifier.semantics { contentDescription = value },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        (presetDots + customDots).forEach { (color, bordered) ->
+            ColorDot(color, bordered)
         }
     }
 }
