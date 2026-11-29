@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cc.ctkplayground.steamtracker.R
 import cc.ctkplayground.steamtracker.data.GunplaKitDetail
@@ -326,18 +328,20 @@ private fun RunnersTab(
                     )
                     OutlinedTextField(
                         value = state.runnerPlateCount,
-                        onValueChange = onRunnerPlateCount,
+                        onValueChange = { onRunnerPlateCount(it.filter(Char::isDigit)) },
                         label = { Text(stringResource(R.string.gunpla_plate_count)) },
                         singleLine = true,
                         enabled = !state.busy,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = state.runnerPieceCount,
-                        onValueChange = onRunnerPieceCount,
+                        onValueChange = { onRunnerPieceCount(it.filter(Char::isDigit)) },
                         label = { Text(stringResource(R.string.gunpla_piece_count)) },
                         singleLine = true,
                         enabled = !state.busy,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -453,10 +457,11 @@ private fun RunnerCard(
                 }
                 OutlinedTextField(
                     value = pieceDraft,
-                    onValueChange = { pieceDraft = it },
+                    onValueChange = { pieceDraft = it.filter(Char::isDigit) },
                     label = { Text(stringResource(R.string.gunpla_piece_count)) },
                     singleLine = true,
                     enabled = !busy,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(
