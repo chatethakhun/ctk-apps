@@ -1,16 +1,58 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package cc.ctkplayground.steamtracker.data
 
 import cc.ctkplayground.steamtracker.BuildConfig
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.protobuf.ProtoBuf
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Converter
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import java.io.IOException
+import java.lang.reflect.Type
 import java.util.concurrent.TimeUnit
+
+private const val ACCEPT_PROTOBUF_FIRST = "application/x-protobuf, application/json;q=0.5"
+
+/**
+ * JSON for request bodies; for responses the server's Content-Type decides, since it
+ * falls back to JSON for errors and unmapped routes.
+ */
+private class ContentTypeConverterFactory(
+    private val json: Converter.Factory,
+    private val protobuf: Converter.Factory,
+) : Converter.Factory() {
+    override fun requestBodyConverter(
+        type: Type,
+        parameterAnnotations: Array<out Annotation>,
+        methodAnnotations: Array<out Annotation>,
+        retrofit: Retrofit,
+    ): Converter<*, RequestBody>? =
+        json.requestBodyConverter(type, parameterAnnotations, methodAnnotations, retrofit)
+
+    override fun responseBodyConverter(
+        type: Type,
+        annotations: Array<out Annotation>,
+        retrofit: Retrofit,
+    ): Converter<ResponseBody, *>? {
+        val jsonConverter = json.responseBodyConverter(type, annotations, retrofit) ?: return null
+        val protobufConverter = protobuf.responseBodyConverter(type, annotations, retrofit)
+            ?: return jsonConverter
+        return Converter<ResponseBody, Any?> { body ->
+            val isProtobuf = body.contentType()?.subtype == "x-protobuf"
+            @Suppress("UNCHECKED_CAST")
+            (if (isProtobuf) protobufConverter else jsonConverter).convert(body)
+        }
+    }
+}
 
 class ApiException(val status: Int, message: String, val code: String? = null) : Exception(message)
 
@@ -67,10 +109,26 @@ class ApiClient(
         )
         .build()
 
+    // Ask the API for protobuf (JSON stays acceptable as a fallback). Only the Retrofit
+    // client adds this; file downloads use httpClient directly and are left untouched.
+    private val acceptInterceptor = Interceptor { chain ->
+        val request = chain.request()
+        if (request.header("Accept") == null) {
+            chain.proceed(request.newBuilder().header("Accept", ACCEPT_PROTOBUF_FIRST).build())
+        } else {
+            chain.proceed(request)
+        }
+    }
+
     private val retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.API_BASE_URL)
-        .client(httpClient)
-        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .client(httpClient.newBuilder().addInterceptor(acceptInterceptor).build())
+        .addConverterFactory(
+            ContentTypeConverterFactory(
+                json = json.asConverterFactory("application/json".toMediaType()),
+                protobuf = ProtoBuf.asConverterFactory("application/x-protobuf".toMediaType()),
+            ),
+        )
         .build()
 
     val api: ApiService = retrofit.create(ApiService::class.java)

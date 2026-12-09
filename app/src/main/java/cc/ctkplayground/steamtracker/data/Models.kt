@@ -1,5 +1,10 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package cc.ctkplayground.steamtracker.data
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.protobuf.ProtoNumber
+import kotlinx.serialization.protobuf.ProtoPacked
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -7,29 +12,29 @@ import kotlinx.serialization.json.doubleOrNull
 
 @Serializable
 data class UserConfig(
-    val locale: String = "en",
-    val theme: String = "system",
+    @ProtoNumber(1) val locale: String = "en",
+    @ProtoNumber(2) val theme: String = "system",
 )
 
 @Serializable
 data class AuthUser(
-    val id: Int,
-    val username: String,
-    val steamId: String? = null,
-    val personaName: String = "",
-    val avatarUrl: String = "",
-    val config: UserConfig = UserConfig(),
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val username: String = "",
+    @ProtoNumber(3) val steamId: String? = null,
+    @ProtoNumber(4) val personaName: String = "",
+    @ProtoNumber(5) val avatarUrl: String = "",
+    @ProtoNumber(6) val config: UserConfig = UserConfig(),
 )
 
 @Serializable
 data class AuthSession(
-    val token: String,
-    val user: AuthUser,
+    @ProtoNumber(1) val token: String = "",
+    @ProtoNumber(2) val user: AuthUser = AuthUser(),
 )
 
 @Serializable
 data class AuthUserResponse(
-    val user: AuthUser,
+    @ProtoNumber(1) val user: AuthUser = AuthUser(),
 )
 
 @Serializable
@@ -47,7 +52,7 @@ data class UpdateConfigBody(
 
 @Serializable
 data class ConfigResponse(
-    val config: UserConfig,
+    @ProtoNumber(1) val config: UserConfig = UserConfig(),
 )
 
 @Serializable
@@ -64,18 +69,18 @@ data class ErrorBody(
 
 @Serializable
 data class TrackedGame(
-    val id: Int,
-    val userId: Int,
-    val appId: Int,
-    val name: String,
-    val headerImage: String = "",
-    val playtimeMinutes: Int = 0,
-    val lastPlayedAt: String? = null,
-    val achievementsUnlocked: Int = 0,
-    val achievementsTotal: Int = 0,
-    val completionPercent: JsonElement = JsonPrimitive("0"),
-    val syncedAt: String? = null,
-    val createdAt: String? = null,
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val userId: Int = 0,
+    @ProtoNumber(3) val appId: Int = 0,
+    @ProtoNumber(4) val name: String = "",
+    @ProtoNumber(5) val headerImage: String = "",
+    @ProtoNumber(6) val playtimeMinutes: Int = 0,
+    @ProtoNumber(7) val lastPlayedAt: String? = null,
+    @ProtoNumber(8) val achievementsUnlocked: Int = 0,
+    @ProtoNumber(9) val achievementsTotal: Int = 0,
+    @ProtoNumber(10) @Serializable(with = FlexibleNumberSerializer::class) val completionPercent: JsonElement = JsonPrimitive("0"),
+    @ProtoNumber(11) val syncedAt: String? = null,
+    @ProtoNumber(13) val createdAt: String? = null,
 ) {
     val completion: Double
         get() = when (completionPercent) {
@@ -88,26 +93,26 @@ data class TrackedGame(
 
 @Serializable
 data class GamesResponse(
-    val games: List<TrackedGame>,
+    @ProtoNumber(1) val games: List<TrackedGame> = emptyList(),
 )
 
 @Serializable
 data class SyncJob(
-    val status: String,
-    val error: String = "",
-    val done: Int = 0,
-    val total: Int = 0,
-    val games: List<TrackedGame>? = null,
+    @ProtoNumber(1) val status: String = "",
+    @ProtoNumber(2) val error: String = "",
+    @ProtoNumber(3) val done: Int = 0,
+    @ProtoNumber(4) val total: Int = 0,
+    @ProtoNumber(5) val games: List<TrackedGame>? = null,
 )
 
 @Serializable
 data class SyncJobResponse(
-    val job: SyncJob,
+    @ProtoNumber(1) val job: SyncJob = SyncJob(),
 )
 
 @Serializable
 data class GameResponse(
-    val game: TrackedGame,
+    @ProtoNumber(1) val game: TrackedGame = TrackedGame(),
 )
 
 @Serializable
@@ -117,49 +122,49 @@ data class AddGameBody(
 
 @Serializable
 data class OwnedGameSearchResult(
-    val appId: Int,
-    val name: String,
-    val playtimeMinutes: Int = 0,
-    val lastPlayedAt: String? = null,
-    val imgIconUrl: String = "",
+    @ProtoNumber(1) val appId: Int = 0,
+    @ProtoNumber(2) val name: String = "",
+    @ProtoNumber(3) val playtimeMinutes: Int = 0,
+    @ProtoNumber(4) val lastPlayedAt: String? = null,
+    @ProtoNumber(5) val imgIconUrl: String = "",
 )
 
 @Serializable
 data class SearchGamesResponse(
-    val results: List<OwnedGameSearchResult>,
+    @ProtoNumber(1) val results: List<OwnedGameSearchResult> = emptyList(),
 )
 
 @Serializable
 data class DashboardSummary(
-    val trackedCount: Int,
-    val achievementsUnlocked: Int,
-    val achievementsTotal: Int,
-    val completionPercent: Double,
-    val recentlyPlayed: List<TrackedGame> = emptyList(),
-    val nearComplete: List<TrackedGame> = emptyList(),
-    val games: List<TrackedGame> = emptyList(),
+    @ProtoNumber(1) val trackedCount: Int = 0,
+    @ProtoNumber(2) val achievementsUnlocked: Int = 0,
+    @ProtoNumber(3) val achievementsTotal: Int = 0,
+    @ProtoNumber(4) val completionPercent: Double = 0.0,
+    @ProtoNumber(5) val recentlyPlayed: List<TrackedGame> = emptyList(),
+    @ProtoNumber(6) val nearComplete: List<TrackedGame> = emptyList(),
+    @ProtoNumber(7) val games: List<TrackedGame> = emptyList(),
 )
 
 @Serializable
 data class AchievementItem(
-    val apiName: String,
-    val displayName: String = "",
-    val description: String = "",
-    val iconUrl: String = "",
-    val iconGrayUrl: String = "",
-    val hidden: Boolean = false,
-    val globalPercent: Double? = null,
-    val unlocked: Boolean = false,
-    val unlockTime: String? = null,
-    val manualOverride: Boolean = false,
-    val icon: String = "",
+    @ProtoNumber(1) val apiName: String = "",
+    @ProtoNumber(2) val displayName: String = "",
+    @ProtoNumber(3) val description: String = "",
+    @ProtoNumber(4) val iconUrl: String = "",
+    @ProtoNumber(5) val iconGrayUrl: String = "",
+    @ProtoNumber(6) val hidden: Boolean = false,
+    @ProtoNumber(7) val globalPercent: Double? = null,
+    @ProtoNumber(8) val unlocked: Boolean = false,
+    @ProtoNumber(9) val unlockTime: String? = null,
+    @ProtoNumber(10) val manualOverride: Boolean = false,
+    @ProtoNumber(11) val icon: String = "",
 )
 
 @Serializable
 data class AchievementsResponse(
-    val appId: Int,
-    val rareThreshold: Double = 10.0,
-    val achievements: List<AchievementItem> = emptyList(),
+    @ProtoNumber(1) val appId: Int = 0,
+    @ProtoNumber(2) val rareThreshold: Double = 10.0,
+    @ProtoNumber(3) val achievements: List<AchievementItem> = emptyList(),
 )
 
 fun AchievementItem.displayIcon(): String =
@@ -171,20 +176,20 @@ fun AchievementItem.displayIcon(): String =
 
 @Serializable
 data class Ebook(
-    val id: Int,
-    val userId: Int,
-    val folderId: Int? = null,
-    val title: String = "",
-    val originalFilename: String = "",
-    val mimeType: String = "",
-    val kind: String = "pdf",
-    val fileSizeBytes: Long = 0,
-    val pageCount: Int = 0,
-    val currentPage: Int = 1,
-    val percentComplete: Double = 0.0,
-    val isRead: Boolean = false,
-    val lastReadAt: String? = null,
-    val createdAt: String? = null,
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val userId: Int = 0,
+    @ProtoNumber(3) val folderId: Int? = null,
+    @ProtoNumber(4) val title: String = "",
+    @ProtoNumber(5) val originalFilename: String = "",
+    @ProtoNumber(6) val mimeType: String = "",
+    @ProtoNumber(7) val kind: String = "pdf",
+    @ProtoNumber(8) val fileSizeBytes: Long = 0,
+    @ProtoNumber(9) val pageCount: Int = 0,
+    @ProtoNumber(10) val currentPage: Int = 1,
+    @ProtoNumber(11) val percentComplete: Double = 0.0,
+    @ProtoNumber(12) val isRead: Boolean = false,
+    @ProtoNumber(13) val lastReadAt: String? = null,
+    @ProtoNumber(14) val createdAt: String? = null,
 ) {
     val isAlbum: Boolean get() = kind == "album"
 }
@@ -198,43 +203,43 @@ data class EbookPatchBody(
 
 @Serializable
 data class EbooksResponse(
-    val ebooks: List<Ebook>,
+    @ProtoNumber(1) val ebooks: List<Ebook> = emptyList(),
 )
 
 @Serializable
 data class EbookResponse(
-    val ebook: Ebook,
+    @ProtoNumber(1) val ebook: Ebook = Ebook(),
 )
 
 @Serializable
 data class EbookFolder(
-    val id: Int,
-    val userId: Int,
-    val name: String,
-    val sortOrder: Int = 0,
-    val ebookCount: Int = 0,
-    val createdAt: String? = null,
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val userId: Int = 0,
+    @ProtoNumber(3) val name: String = "",
+    @ProtoNumber(4) val sortOrder: Int = 0,
+    @ProtoNumber(5) val ebookCount: Int = 0,
+    @ProtoNumber(6) val createdAt: String? = null,
 )
 
 @Serializable
 data class EbookFoldersResponse(
-    val folders: List<EbookFolder>,
-    val totalCount: Int = 0,
-    val unfiledCount: Int = 0,
+    @ProtoNumber(1) val folders: List<EbookFolder> = emptyList(),
+    @ProtoNumber(2) val totalCount: Int = 0,
+    @ProtoNumber(3) val unfiledCount: Int = 0,
 )
 
 @Serializable
 data class EbookImage(
-    val id: Int,
-    val sortOrder: Int = 0,
-    val originalFilename: String = "",
-    val mimeType: String = "",
-    val fileSizeBytes: Long = 0,
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val sortOrder: Int = 0,
+    @ProtoNumber(3) val originalFilename: String = "",
+    @ProtoNumber(4) val mimeType: String = "",
+    @ProtoNumber(5) val fileSizeBytes: Long = 0,
 )
 
 @Serializable
 data class EbookImagesResponse(
-    val images: List<EbookImage>,
+    @ProtoNumber(1) val images: List<EbookImage> = emptyList(),
 )
 
 @Serializable
@@ -245,87 +250,87 @@ data class EbookProgressBody(
 
 @Serializable
 data class GunplaRunner(
-    val id: Int,
-    val kitId: Int,
-    val code: String,
-    val colors: String = "",
-    val plateCount: Int = 1,
-    val pieceCountEstimate: Int = 0,
-    val partCount: Int = 0,
-    val linkedCount: Int = 0,
-    val sortOrder: Int = 0,
-    val createdAt: String? = null,
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val kitId: Int = 0,
+    @ProtoNumber(3) val code: String = "",
+    @ProtoNumber(4) val colors: String = "",
+    @ProtoNumber(5) val plateCount: Int = 1,
+    @ProtoNumber(6) val pieceCountEstimate: Int = 0,
+    @ProtoNumber(7) val partCount: Int = 0,
+    @ProtoNumber(8) val linkedCount: Int = 0,
+    @ProtoNumber(9) val sortOrder: Int = 0,
+    @ProtoNumber(10) val createdAt: String? = null,
 )
 
 @Serializable
 data class GunplaPart(
-    val id: Int,
-    val kitId: Int,
-    val runnerId: Int,
-    val sectionIds: List<Int> = emptyList(),
-    val sectionNames: List<String> = emptyList(),
-    val partNumber: String,
-    val runnerCode: String = "",
-    val runnerColors: String = "",
-    val label: String = "",
-    val isCut: Boolean = false,
-    val cutAt: String? = null,
-    val createdAt: String? = null,
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val kitId: Int = 0,
+    @ProtoNumber(3) val runnerId: Int = 0,
+    @ProtoNumber(4) @ProtoPacked val sectionIds: List<Int> = emptyList(),
+    @ProtoNumber(5) val sectionNames: List<String> = emptyList(),
+    @ProtoNumber(6) val partNumber: String = "",
+    @ProtoNumber(7) val runnerCode: String = "",
+    @ProtoNumber(8) val runnerColors: String = "",
+    @ProtoNumber(9) val label: String = "",
+    @ProtoNumber(10) val isCut: Boolean = false,
+    @ProtoNumber(11) val cutAt: String? = null,
+    @ProtoNumber(12) val createdAt: String? = null,
 )
 
 @Serializable
 data class GunplaSection(
-    val id: Int,
-    val kitId: Int,
-    val name: String,
-    val sortOrder: Int = 0,
-    val createdAt: String? = null,
-    val partCount: Int = 0,
-    val cutCount: Int = 0,
-    val isComplete: Boolean = false,
-    val runnerCodes: List<String> = emptyList(),
-    val parts: List<GunplaPart> = emptyList(),
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val kitId: Int = 0,
+    @ProtoNumber(3) val name: String = "",
+    @ProtoNumber(4) val sortOrder: Int = 0,
+    @ProtoNumber(5) val createdAt: String? = null,
+    @ProtoNumber(6) val partCount: Int = 0,
+    @ProtoNumber(7) val cutCount: Int = 0,
+    @ProtoNumber(8) val isComplete: Boolean = false,
+    @ProtoNumber(9) val runnerCodes: List<String> = emptyList(),
+    @ProtoNumber(10) val parts: List<GunplaPart> = emptyList(),
 )
 
 @Serializable
 data class GunplaKitSummary(
-    val id: Int,
-    val userId: Int,
-    val name: String,
-    val notes: String = "",
-    val createdAt: String? = null,
-    val updatedAt: String? = null,
-    val partCount: Int = 0,
-    val cutCount: Int = 0,
-    val sectionCount: Int = 0,
-    val completeSectionCount: Int = 0,
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val userId: Int = 0,
+    @ProtoNumber(3) val name: String = "",
+    @ProtoNumber(4) val notes: String = "",
+    @ProtoNumber(5) val createdAt: String? = null,
+    @ProtoNumber(6) val updatedAt: String? = null,
+    @ProtoNumber(7) val partCount: Int = 0,
+    @ProtoNumber(8) val cutCount: Int = 0,
+    @ProtoNumber(9) val sectionCount: Int = 0,
+    @ProtoNumber(10) val completeSectionCount: Int = 0,
 )
 
 @Serializable
 data class GunplaKitDetail(
-    val id: Int,
-    val userId: Int,
-    val name: String,
-    val notes: String = "",
-    val createdAt: String? = null,
-    val updatedAt: String? = null,
-    val partCount: Int = 0,
-    val cutCount: Int = 0,
-    val sectionCount: Int = 0,
-    val completeSectionCount: Int = 0,
-    val runners: List<GunplaRunner> = emptyList(),
-    val sections: List<GunplaSection> = emptyList(),
-    val parts: List<GunplaPart> = emptyList(),
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val userId: Int = 0,
+    @ProtoNumber(3) val name: String = "",
+    @ProtoNumber(4) val notes: String = "",
+    @ProtoNumber(5) val createdAt: String? = null,
+    @ProtoNumber(6) val updatedAt: String? = null,
+    @ProtoNumber(7) val partCount: Int = 0,
+    @ProtoNumber(8) val cutCount: Int = 0,
+    @ProtoNumber(9) val sectionCount: Int = 0,
+    @ProtoNumber(10) val completeSectionCount: Int = 0,
+    @ProtoNumber(11) val runners: List<GunplaRunner> = emptyList(),
+    @ProtoNumber(12) val sections: List<GunplaSection> = emptyList(),
+    @ProtoNumber(13) val parts: List<GunplaPart> = emptyList(),
 )
 
 @Serializable
 data class GunplaKitsResponse(
-    val kits: List<GunplaKitSummary> = emptyList(),
+    @ProtoNumber(1) val kits: List<GunplaKitSummary> = emptyList(),
 )
 
 @Serializable
 data class GunplaKitResponse(
-    val kit: GunplaKitDetail,
+    @ProtoNumber(1) val kit: GunplaKitDetail = GunplaKitDetail(),
 )
 
 @Serializable
@@ -339,21 +344,21 @@ data class GunplaKitCreateBody(
 /** A color the account saved for reuse on runners (name plus "#RRGGBB"). */
 @Serializable
 data class GunplaSavedColor(
-    val id: Int,
-    val name: String,
-    val hex: String,
-    val createdAt: String = "",
-    val updatedAt: String = "",
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(2) val name: String = "",
+    @ProtoNumber(3) val hex: String = "",
+    @ProtoNumber(4) val createdAt: String = "",
+    @ProtoNumber(5) val updatedAt: String = "",
 )
 
 @Serializable
 data class GunplaSavedColorsResponse(
-    val colors: List<GunplaSavedColor> = emptyList(),
+    @ProtoNumber(1) val colors: List<GunplaSavedColor> = emptyList(),
 )
 
 @Serializable
 data class GunplaSavedColorResponse(
-    val color: GunplaSavedColor,
+    @ProtoNumber(1) val color: GunplaSavedColor = GunplaSavedColor(),
 )
 
 @Serializable
@@ -386,8 +391,8 @@ data class GunplaRunnerPatchBody(
 
 @Serializable
 data class GunplaRunnerCreateResponse(
-    val runner: GunplaRunner,
-    val kit: GunplaKitDetail,
+    @ProtoNumber(1) val runner: GunplaRunner = GunplaRunner(),
+    @ProtoNumber(2) val kit: GunplaKitDetail = GunplaKitDetail(),
 )
 
 @Serializable
@@ -402,8 +407,8 @@ data class GunplaSectionDuplicateBody(
 
 @Serializable
 data class GunplaSectionMutationResponse(
-    val kit: GunplaKitDetail,
-    val sectionId: Int? = null,
+    @ProtoNumber(1) val kit: GunplaKitDetail = GunplaKitDetail(),
+    @ProtoNumber(2) val sectionId: Int? = null,
 )
 
 @Serializable
