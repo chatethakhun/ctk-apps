@@ -21,7 +21,7 @@ Default `api.base.url` is `http://10.0.2.2:3001/` (Android emulator → host loc
 
 On a physical device, set your machine’s LAN IP, e.g. `http://192.168.1.10:3001/`.
 
-Production API default in release builds: `https://st-achievement.ctk-playground.cc/`.
+Production API default in release builds: `https://api.ctk-playground.cc/`.
 
 ## Build debug APK
 
@@ -56,7 +56,7 @@ Then open: https://github.com/chatethakhun/ctk-apps/releases
 
 | Secret | Purpose |
 |--------|---------|
-| `ANDROID_API_BASE_URL` | API origin baked into the APK (must end with `/`). Default: `https://st-achievement.ctk-playground.cc/` |
+| `ANDROID_API_BASE_URL` | API origin baked into the APK (must end with `/`). Default: `https://api.ctk-playground.cc/` |
 
 Repo → **Settings → Secrets and variables → Actions → New repository secret**
 
