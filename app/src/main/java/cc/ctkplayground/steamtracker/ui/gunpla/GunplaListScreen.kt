@@ -45,9 +45,9 @@ import androidx.compose.ui.unit.dp
 import cc.ctkplayground.steamtracker.R
 import cc.ctkplayground.steamtracker.data.GunplaKitStatus
 import cc.ctkplayground.steamtracker.data.GunplaKitSummary
-import cc.ctkplayground.steamtracker.ui.components.CtkConfirmDialog
 import cc.ctkplayground.steamtracker.ui.components.CtkPanel
 import cc.ctkplayground.steamtracker.ui.components.CtkPanelPadding
+import cc.ctkplayground.steamtracker.ui.components.CtkTypedConfirmDialog
 import cc.ctkplayground.steamtracker.ui.components.ErrorText
 import cc.ctkplayground.steamtracker.ui.components.LoadingBox
 import cc.ctkplayground.steamtracker.ui.theme.CtkTheme
@@ -80,11 +80,17 @@ fun GunplaListScreen(
     var createSubmitted by remember(state.createOpen) { mutableStateOf(false) }
     val nameFocus = remember { FocusRequester() }
     val nameInvalid = createSubmitted && state.createName.trim().isEmpty()
+    // Cleared whenever the dialog opens, closes, or switches to another kit.
+    var deleteConfirmName by rememberSaveable(state.deleteTarget?.id) { mutableStateOf("") }
 
     state.deleteTarget?.let { target ->
-        CtkConfirmDialog(
+        CtkTypedConfirmDialog(
             title = stringResource(R.string.gunpla_delete_kit_header),
             body = stringResource(R.string.gunpla_delete_kit_body, target.name),
+            inputLabel = stringResource(R.string.gunpla_delete_kit_confirm_label, target.name),
+            requiredText = target.name,
+            input = deleteConfirmName,
+            onInputChange = { deleteConfirmName = it },
             confirmLabel = stringResource(R.string.action_delete),
             cancelLabel = stringResource(R.string.action_cancel),
             confirming = state.deleting,

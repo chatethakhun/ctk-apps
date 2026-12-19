@@ -96,6 +96,7 @@
     <string name="gunpla_cut_progress">ตัดแล้ว %1$d/%2$d · ส่วนเสร็จ %3$d/%4$d</string>
     <string name="gunpla_delete_kit_header">ลบชุด?</string>
     <string name="gunpla_delete_kit_body">ลบ “%1$s”? จะลบแผง ส่วนตัว และความคืบหน้าการตัด</string>
+    <string name="gunpla_delete_kit_confirm_label">พิมพ์ “%1$s” เพื่อยืนยัน</string>
     <string name="gunpla_tab_runners">แผง</string>
     <string name="gunpla_tab_sections">ส่วนตัว</string>
     <string name="gunpla_tab_summary">สรุป</string>

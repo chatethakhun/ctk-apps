@@ -96,6 +96,7 @@
     <string name="gunpla_cut_progress">%1$d/%2$d cut · %3$d/%4$d sections done</string>
     <string name="gunpla_delete_kit_header">Delete kit?</string>
     <string name="gunpla_delete_kit_body">Delete “%1$s”? This removes runners, sections, and cut progress.</string>
+    <string name="gunpla_delete_kit_confirm_label">Type “%1$s” to confirm</string>
     <string name="gunpla_tab_runners">Runners</string>
     <string name="gunpla_tab_sections">Sections</string>
     <string name="gunpla_tab_summary">Summary</string>
